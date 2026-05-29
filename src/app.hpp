@@ -5,27 +5,30 @@
 #include <cstdint>
 #include <cmath>
 
-struct Vec3{double x,y,z;};
-static inline Vec3 add(const Vec3&a,const Vec3&b){return {a.x+b.x,a.y+b.y,a.z+b.z};}
-static inline Vec3 sub(const Vec3&a,const Vec3&b){return {a.x-b.x,a.y-b.y,a.z-b.z};}
-static inline Vec3 mul(const Vec3&a,double s){return {a.x*s,a.y*s,a.z*s};}
-static inline double dot(const Vec3&a,const Vec3&b){return a.x*b.x+a.y*b.y+a.z*b.z;}
-static inline double len(const Vec3&a){return std::sqrt(dot(a,a));}
-static inline Vec3 norm(const Vec3&a){double l=len(a);return l>0?mul(a,1.0/l):a;}
-static inline Vec3 cross(const Vec3&a,const Vec3&b){return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
+#include "physics.hpp"
 
 extern int gWidth; extern int gHeight;
 extern HWND gWnd; extern HDC gDC; extern HGLRC gGL; extern bool gRunning;
 extern GLuint gTex; extern bool gTexInit;
 extern bool gGPU; extern GLuint gProg; 
-extern GLint uTimeLoc, uResLoc, uAspectLoc, uFovLoc;
+extern GLint uTimeLoc, uResLoc, uAspectLoc, uFovLoc, uMassLoc;
 extern GLint uCamPosLoc, uFwdLoc, uRightLoc, uUpLoc, uDiskNLoc;
+extern GLint uCamVelLoc, uExposureLoc, uStarDensityLoc, uShowStarsLoc, uQualityLoc;
 
-extern double gYaw, gPitch, gCamDist; 
-extern Vec3 gCamPos, gFwd, gRight, gUp; 
-extern Vec3 gDiskN; 
+extern Vec3 gCamPos, gFwd, gRight, gUp;
+extern Vec3 gDiskN;
 extern bool gKeys[256];
 extern double gPrevTime;
+extern double gFov, gMass;
+extern double gSimTime;
+extern SimulationControls gControls;
+extern PhysicalCameraState gPhysicalCamera;
+extern PhysicalCameraFrame gPhysicalFrame;
+extern const BlackHolePreset* gActivePreset;
+extern bool gMouseLook;
+extern int gMouseDX, gMouseDY;
+extern int gFrameCount;
+extern double gFpsAccum;
 
 typedef GLuint (APIENTRY *PFNGLCREATESHADERPROC)(GLenum);
 typedef void   (APIENTRY *PFNGLSHADERSOURCEPROC)(GLuint, GLsizei, const char* const*, const GLint*);
@@ -75,6 +78,12 @@ bool initWindow();
 bool initGPU();
 void ensureTexture();
 void drawQuad();
+void drawFullscreenPass();
+void setupGLState();
+bool initHudFont();
+void drawHud(double fps);
+void destroyHudFont();
 void renderCPU(std::vector<uint8_t>&buf,double timeSec);
-void drawRay(double timeSec);
 void updateCamera(double dt);
+void resetCamera();
+void activatePreset(int index, bool resetView);
